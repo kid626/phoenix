@@ -17,7 +17,9 @@ CREATE TABLE `auth_user`
     `create_user` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '创建人',
     `update_time` datetime                                                     DEFAULT NULL COMMENT '更新时间',
     `update_user` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '更新人',
-    PRIMARY KEY (`id`) USING BTREE
+    PRIMARY KEY (`id`) USING BTREE,
+    UNIQUE KEY `uk_user_username` (`username`) USING BTREE COMMENT '账号全局唯一，软删除后不可复用',
+    KEY `idx_user_delete_time` (`is_delete`, `create_time`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC COMMENT='用户';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -49,7 +51,9 @@ CREATE TABLE `auth_role_resource`
     `id`          bigint NOT NULL COMMENT '主键',
     `role_id`     bigint NOT NULL COMMENT '角色主键',
     `resource_id` bigint NOT NULL COMMENT '资源主键',
-    PRIMARY KEY (`id`) USING BTREE
+    PRIMARY KEY (`id`) USING BTREE,
+    UNIQUE KEY `uk_role_resource` (`role_id`, `resource_id`) USING BTREE,
+    KEY `idx_role_resource_resource` (`resource_id`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC COMMENT='角色-资源关系';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -98,7 +102,10 @@ CREATE TABLE `auth_resource`
     `update_user` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '更新人',
     `update_time` datetime                                                      DEFAULT NULL COMMENT '更新时间',
     `is_delete`   char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci      DEFAULT NULL COMMENT '是否删除',
-    PRIMARY KEY (`id`) USING BTREE
+    PRIMARY KEY (`id`) USING BTREE,
+    UNIQUE KEY `uk_resource_code` (`code`) USING BTREE,
+    KEY `idx_resource_parent` (`parent_code`, `is_delete`) USING BTREE,
+    KEY `idx_resource_type` (`type`, `is_delete`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC COMMENT='资源';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -151,7 +158,9 @@ CREATE TABLE `auth_role`
     `update_user` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '更新人',
     `update_time` datetime                                                      DEFAULT NULL COMMENT '更新时间',
     `is_delete`   char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci      DEFAULT NULL COMMENT '是否删除',
-    PRIMARY KEY (`id`) USING BTREE
+    PRIMARY KEY (`id`) USING BTREE,
+    UNIQUE KEY `uk_role_code` (`code`) USING BTREE,
+    KEY `idx_role_delete_time` (`is_delete`, `create_time`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC COMMENT='角色';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -181,7 +190,9 @@ CREATE TABLE `auth_user_role`
     `id`      bigint NOT NULL COMMENT '主键',
     `user_id` bigint NOT NULL COMMENT '用户主键',
     `role_id` bigint NOT NULL COMMENT '角色主键',
-    PRIMARY KEY (`id`) USING BTREE
+    PRIMARY KEY (`id`) USING BTREE,
+    UNIQUE KEY `uk_user_role` (`user_id`, `role_id`) USING BTREE,
+    KEY `idx_user_role_role` (`role_id`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC COMMENT='用户-角色关系';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -216,7 +227,10 @@ CREATE TABLE `auth_org`
     `create_time` datetime                                                      DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_user` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci  DEFAULT '' COMMENT '修改人',
     `update_time` datetime                                                      DEFAULT CURRENT_TIMESTAMP COMMENT '修改时间',
-    `is_delete`   char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci      DEFAULT 'N' COMMENT '是否删除'
+    `is_delete`   char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci      DEFAULT 'N' COMMENT '是否删除',
+    PRIMARY KEY (`id`) USING BTREE,
+    KEY `idx_org_code` (`code`, `is_delete`) USING BTREE,
+    KEY `idx_org_parent` (`parent_code`, `is_delete`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='组织';
 
 
@@ -225,8 +239,11 @@ DROP TABLE IF EXISTS `auth_user_org`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `auth_user_org`
 (
-    `id`         bigint                                 DEFAULT NULL COMMENT '主键',
+    `id`         bigint NOT NULL COMMENT '主键',
     `user_id`    bigint                                 DEFAULT NULL COMMENT '用户主键',
     `org_code`   varchar(32) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '组织编码',
-    `sort_order` int                                    DEFAULT NULL COMMENT '排序'
+    `sort_order` int                                    DEFAULT NULL COMMENT '排序',
+    PRIMARY KEY (`id`) USING BTREE,
+    UNIQUE KEY `uk_user_org` (`user_id`, `org_code`) USING BTREE,
+    KEY `idx_user_org_org` (`org_code`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='用户-组织关系';
