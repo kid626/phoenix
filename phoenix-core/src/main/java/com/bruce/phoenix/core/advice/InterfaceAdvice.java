@@ -73,6 +73,8 @@ public class InterfaceAdvice {
             if (stopWatch.isRunning()) {
                 stopWatch.stop();
             }
+            // 清理 ThreadLocal，避免线程池复用线程时 traceId 串到下一个请求
+            TraceUtil.clear();
             MDC.remove(CommonConstant.TRACE_ID);
             MDC.remove(CommonConstant.SESSION);
             MDC.remove(CommonConstant.USER_ID);

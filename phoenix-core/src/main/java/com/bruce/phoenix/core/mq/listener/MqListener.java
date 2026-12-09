@@ -42,6 +42,11 @@ public class MqListener {
 
     private final Map<String, IMqService> map = new ConcurrentHashMap<>();
 
+    /**
+     * 单次调度中每个 topic 最多消费的消息条数，防止单个 topic 长期占用调度线程
+     */
+    private static final int MAX_CONSUME_PER_TOPIC = 200;
+
     @Autowired
     private MqListener(List<IMqService> list) {
         list.forEach(service -> {
@@ -60,20 +65,39 @@ public class MqListener {
         log.info("[MqListener#consume] 开始");
         Set<String> topicSet = mqComponent.getAllTopic();
         for (String topic : topicSet) {
-            MqModel<?> model = mqComponent.rightPopByTopic(topic);
-            if (model != null) {
-                if (Boolean.TRUE.equals(model.getScheduled())) {
-                    // 周期性任务
-                    scheduledThreadPoolComponent.startTask(model.getMessageId(),
-                            () -> execute(model, topic), model.getStartDate(), model.getPeriod());
-                } else {
-                    // 非周期性的一次性任务
-                    threadPoolTaskExecutor.execute(() -> execute(model, topic));
+            int handled = 0;
+            // 一次调度把该 topic 尽量消费干净，避免每个 topic 每 30 秒只处理一条造成积压
+            while (handled < MAX_CONSUME_PER_TOPIC) {
+                MqModel<?> model = mqComponent.rightPopByTopic(topic);
+                if (model == null) {
+                    break;
                 }
+                handled++;
+                dispatch(model, topic);
             }
-            log.warn("[MqListener#consume] topic: {} 队列为空", topic);
+            if (handled == 0) {
+                log.debug("[MqListener#consume] topic: {} 队列为空", topic);
+            } else if (handled >= MAX_CONSUME_PER_TOPIC) {
+                log.warn("[MqListener#consume] topic: {} 本轮已消费 {} 条，达到单次上限，剩余顺延下一轮", topic, handled);
+            } else {
+                log.info("[MqListener#consume] topic: {} 本轮消费 {} 条", topic, handled);
+            }
         }
         log.info("[MqListener#consume] 结束");
+    }
+
+    /**
+     * 按任务类型分发：周期性任务交给调度线程池，一次性任务交给业务线程池
+     */
+    private void dispatch(MqModel<?> model, String topic) {
+        if (Boolean.TRUE.equals(model.getScheduled())) {
+            // 周期性任务
+            scheduledThreadPoolComponent.startTask(model.getMessageId(),
+                    () -> execute(model, topic), model.getStartDate(), model.getPeriod());
+        } else {
+            // 非周期性的一次性任务
+            threadPoolTaskExecutor.execute(() -> execute(model, topic));
+        }
     }
 
 
