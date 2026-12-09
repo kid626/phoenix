@@ -21,6 +21,9 @@ import java.io.IOException;
 public class CustomAccessDeniedHandler implements AccessDeniedHandler {
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException accessDeniedException) throws IOException, ServletException {
-        response.getWriter().write(JSONObject.toJSONString(Result.fail(Err.NO_AUTH.getCode(), accessDeniedException.getMessage())));
+        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        response.setCharacterEncoding("utf-8");
+        response.setContentType("application/json;charset=utf-8");
+        response.getWriter().write(JSONObject.toJSONString(Result.fail(Err.NO_AUTH.getCode(), Err.NO_AUTH.getMessage())));
     }
 }

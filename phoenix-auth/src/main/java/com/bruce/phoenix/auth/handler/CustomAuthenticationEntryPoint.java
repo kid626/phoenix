@@ -22,6 +22,9 @@ public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint 
 
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException authException) throws IOException, ServletException {
-        response.getWriter().write(JSONObject.toJSONString(Result.fail(Err.NO_LOGIN.getCode(), authException.getMessage())));
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.setCharacterEncoding("utf-8");
+        response.setContentType("application/json;charset=utf-8");
+        response.getWriter().write(JSONObject.toJSONString(Result.fail(Err.NO_LOGIN.getCode(), Err.NO_LOGIN.getMessage())));
     }
 }

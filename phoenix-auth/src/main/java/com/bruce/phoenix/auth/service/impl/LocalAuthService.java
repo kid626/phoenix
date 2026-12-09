@@ -13,11 +13,13 @@ import com.bruce.phoenix.auth.model.po.Role;
 import com.bruce.phoenix.auth.model.po.User;
 import com.bruce.phoenix.auth.model.vo.ResourceVO;
 import com.bruce.phoenix.auth.service.*;
+import com.bruce.phoenix.common.model.enums.YesOrNoEnum;
 import com.bruce.phoenix.common.util.EncryptUtil;
 import com.bruce.phoenix.core.model.security.AuthResource;
 import com.bruce.phoenix.core.model.security.AuthUser;
 import com.bruce.phoenix.core.model.security.UserAuthentication;
 import com.bruce.phoenix.core.util.UserUtil;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
@@ -38,6 +40,7 @@ import java.util.stream.Collectors;
  * @Author Bruce
  */
 @Service
+@Slf4j
 public class LocalAuthService implements AuthService {
 
     @javax.annotation.Resource
@@ -88,6 +91,12 @@ public class LocalAuthService implements AuthService {
         AuthUser authUser = JSONObject.parseObject(value, AuthUser.class);
         // 刷新用户信息
         User user = userService.queryById(authUser.getId());
+        // 用户已被删除或停用，旧 token 立即失效，按未登录处理
+        if (user == null || YesOrNoEnum.YES.getCode().equals(user.getIsDelete())
+                || YesOrNoEnum.NO.getCode().equals(user.getIsEnable())) {
+            log.warn("[LocalAuthService#login] token 对应的用户不可用,userId={}", authUser.getId());
+            return null;
+        }
         BeanUtils.copyProperties(user, authUser);
         UserAuthentication userAuthentication = new UserAuthentication();
         BeanUtils.copyProperties(authUser, userAuthentication);
@@ -152,8 +161,9 @@ public class LocalAuthService implements AuthService {
         //操作所有菜单数据
         Map<String, List<ResourceVO>> groupMap = all.stream().collect(Collectors.groupingBy(ResourceVO::getParentCode));
         all.forEach(resourceVO -> {
-            resourceVO.setChildren(groupMap.get(resourceVO.getCode()));
-            resourceVO.setHasChild(CollectionUtils.isEmpty(resourceVO.getChildren()));
+            List<ResourceVO> children = groupMap.get(resourceVO.getCode());
+            resourceVO.setChildren(children);
+            resourceVO.setHasChild(CollectionUtils.isNotEmpty(children));
         });
         return all.stream().filter(resourceVO -> StringUtils.isBlank(resourceVO.getParentCode())).collect(Collectors.toList());
     }
