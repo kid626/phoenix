@@ -33,7 +33,10 @@ public class AuthProperty implements EnvironmentAware {
 
     private Environment env;
 
-    private Boolean enable;
+    /**
+     * 是否开启鉴权，默认开启；未显式配置 false 时一律按开启处理，避免漏配导致鉴权被整体关掉
+     */
+    private Boolean enable = Boolean.TRUE;
 
     private TokenManager token = new TokenManager();
 

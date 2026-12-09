@@ -51,7 +51,8 @@ public class AuthConfig extends WebSecurityConfigurerAdapter {
 
     @Override
     protected void configure(HttpSecurity http) throws Exception {
-        if (!Boolean.TRUE.equals(property.getEnable())) {
+        // 仅显式配置 auth.enable=false 时才整体放行，null/未配置按开启鉴权处理
+        if (Boolean.FALSE.equals(property.getEnable())) {
             http.authorizeRequests(authorizeRequests ->
                     // 所有请求均放过, spring security 就没有什么用了
                     // anyRequest() 限定任意的请求

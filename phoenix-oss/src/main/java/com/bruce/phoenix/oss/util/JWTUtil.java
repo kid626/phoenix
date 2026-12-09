@@ -1,6 +1,7 @@
 package com.bruce.phoenix.oss.util;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import cn.hutool.jwt.JWT;
@@ -24,18 +25,49 @@ import java.util.Map;
 @Slf4j
 public class JWTUtil {
     /**
-     * 链接最长有效时间 单位：小时
+     * 链接最长有效时间 单位：分钟
      */
     public static final int MAX_VALID_MINUTES = 5;
+
+    /**
+     * 签名密钥允许的最小长度
+     */
+    private static final int MIN_SECRET_LENGTH = 16;
+
     /**
      * 保存用户信息
      */
     public static ThreadLocal<OssFileInfoModel> TOKEN_THREAD_LOCAL = new ThreadLocal<>();
 
     /**
-     * 密钥
+     * 密钥，由 OssJwtProperties 在启动时注入，不再硬编码
      */
-    public static final String SECRET = "sdjhakd#hajdklsl;o653632l";
+    private static volatile String secret;
+
+    /**
+     * 初始化密钥，由 OssJwtProperties 启动时回调
+     *
+     * @param value 密钥
+     */
+    public static void initSecret(String value) {
+        if (StrUtil.isBlank(value)) {
+            throw new IllegalStateException("phoenix.oss.jwt.secret 未配置，请通过配置中心或环境变量 PHOENIX_OSS_JWT_SECRET 设置");
+        }
+        if (value.trim().length() < MIN_SECRET_LENGTH) {
+            throw new IllegalStateException("phoenix.oss.jwt.secret 长度不能小于 " + MIN_SECRET_LENGTH + " 位");
+        }
+        secret = value.trim();
+        if (secret.length() < 32) {
+            log.warn("[JWTUtil#initSecret] HS256 建议密钥长度不小于 32 位，当前 {} 位", secret.length());
+        }
+    }
+
+    private static String getSecret() {
+        if (secret == null) {
+            throw new IllegalStateException("JWTUtil 尚未初始化密钥，请检查 phoenix.oss.jwt.secret 配置");
+        }
+        return secret;
+    }
 
     /**
      * 生成Token
@@ -52,8 +84,9 @@ public class JWTUtil {
 
         // 生成Token
         String token;
-        long expire = System.currentTimeMillis() + JWTUtil.MAX_VALID_MINUTES * 60 * 1000;
-        token = JWT.create().addHeaders(map).addPayloads(BeanUtil.beanToMap(model)).setExpiresAt(new Date(expire)).sign(JWTSignerUtil.hs256(SECRET.getBytes(StandardCharsets.UTF_8)));
+        long expire = System.currentTimeMillis() + MAX_VALID_MINUTES * 60 * 1000;
+        token = JWT.create().addHeaders(map).addPayloads(BeanUtil.beanToMap(model)).setExpiresAt(new Date(expire))
+                .sign(JWTSignerUtil.hs256(getSecret().getBytes(StandardCharsets.UTF_8)));
         return token;
     }
 
@@ -63,10 +96,15 @@ public class JWTUtil {
      * @param token 生成的 jwt token
      */
     public static OssFileInfoModel verifyToken(String token) {
-        JWT jwt = JWT.of(token);
-        if (jwt.verify(JWTSignerUtil.hs256(SECRET.getBytes(StandardCharsets.UTF_8)))) {
-            JSONObject payloads = jwt.getPayloads();
-            return JSONUtil.toBean(payloads, OssFileInfoModel.class, true);
+        try {
+            JWT jwt = JWT.of(token);
+            if (jwt.verify(JWTSignerUtil.hs256(getSecret().getBytes(StandardCharsets.UTF_8)))) {
+                JSONObject payloads = jwt.getPayloads();
+                return JSONUtil.toBean(payloads, OssFileInfoModel.class, true);
+            }
+        } catch (Exception e) {
+            // token 格式非法、过期或签名不匹配，统一按无效 token 处理
+            log.warn("[JWTUtil#verifyToken] token 校验失败,{}", e.getMessage());
         }
         return null;
     }

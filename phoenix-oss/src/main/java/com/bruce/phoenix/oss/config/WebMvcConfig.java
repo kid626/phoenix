@@ -62,17 +62,21 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 // 解析token
                 OssFileInfoModel model = JWTUtil.verifyToken(token);
                 log.info("model：{}", JSONUtil.toJsonStr(model));
-                // 暂存
-                JWTUtil.setToken(model);
-                return true;
-
+                if (model != null) {
+                    // 暂存
+                    JWTUtil.setToken(model);
+                    return true;
+                }
             }
+
+            // token 缺失、过期或非法，统一返回未授权
             PrintWriter writer;
             try {
                 writer = response.getWriter();
             } catch (IOException e) {
                 throw new CommonException(e.getMessage());
             }
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             Result<String> result = Result.fail(Err.NO_AUTH.getCode(), Err.NO_AUTH.getMessage());
             writer.write(JSONUtil.toJsonStr(result));
             return false;

@@ -54,13 +54,9 @@ public class RedisTokenComponent implements TokenComponent {
     @Override
     public String getToken(HttpServletRequest request) {
         String tokenName = tokenManager.getName();
-        //step1:尝试从url参数获取
-        String token = request.getParameter(tokenName);
-        //step2:尝试从header获取
-        if (StringUtils.isEmpty(token)) {
-            token = request.getHeader(tokenName);
-        }
-        //step3:从cookie获取
+        //step1:尝试从header获取（不再支持从 url 参数取 token，避免 token 出现在日志、Referer 和浏览器历史里）
+        String token = request.getHeader(tokenName);
+        //step2:从cookie获取
         if (StringUtils.isEmpty(token)) {
             Cookie[] cookies = request.getCookies();
             if (cookies != null) {
