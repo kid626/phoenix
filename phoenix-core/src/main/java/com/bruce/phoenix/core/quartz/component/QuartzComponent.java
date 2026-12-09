@@ -7,9 +7,9 @@ import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSONObject;
+import com.bruce.phoenix.common.exception.CommonException;
 import com.bruce.phoenix.core.quartz.model.JobInfoModel;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.unicom.middleware.unicom.common.exception.ServiceException;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.quartz.*;
@@ -60,11 +60,11 @@ public class QuartzComponent {
     public void createScheduleJob(JobInfoModel model) {
         log.info("[QuartzComponent#createScheduleJob] model={}", JSONUtil.toJsonStr(model));
         if (model.getJobClass() == null && StrUtil.isBlank(model.getJobClassName())) {
-            throw new ServiceException("jobClass 和 jobClassName 不能同时为空");
+            throw new CommonException("jobClass 和 jobClassName 不能同时为空");
         }
 
         if (model.getInterval() == null && StrUtil.isBlank(model.getCronExpression())) {
-            throw new ServiceException("interval 和 cronExpression 不能同时为空");
+            throw new CommonException("interval 和 cronExpression 不能同时为空");
         }
 
         String jobName = model.getJobName();

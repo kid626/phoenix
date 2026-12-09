@@ -1,7 +1,7 @@
 package com.bruce.phoenix.common.model.common;
 
+import com.bruce.phoenix.common.exception.CommonException;
 import com.bruce.phoenix.common.util.TraceUtil;
-import com.unicom.middleware.unicom.common.exception.ServiceException;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -57,7 +57,7 @@ public class Result<T> implements Serializable {
      */
     public T unWrapper() {
         if (getCode() != SUCCESS_CODE) {
-            throw new ServiceException(getCode(), getMsg());
+            throw new CommonException(getCode(), getMsg());
         } else {
             return getData();
         }

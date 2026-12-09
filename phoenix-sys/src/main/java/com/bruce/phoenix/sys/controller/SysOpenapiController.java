@@ -1,14 +1,17 @@
 package com.bruce.phoenix.sys.controller;
 
 
+import com.bruce.phoenix.common.model.common.Result;
 import com.bruce.phoenix.sys.model.form.SysOpenapiForm;
 import com.bruce.phoenix.sys.model.po.SysOpenapi;
 import com.bruce.phoenix.sys.service.SysOpenapiService;
-import com.frame.common.base.api.Result;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
 

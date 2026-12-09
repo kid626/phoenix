@@ -1,10 +1,10 @@
 package com.bruce.phoenix.oss.controller;
 
+import com.bruce.phoenix.common.model.common.Result;
 import com.bruce.phoenix.core.model.oss.OssFileInfoModel;
 import com.bruce.phoenix.core.model.oss.OssTokenModel;
 import com.bruce.phoenix.oss.service.FileInfoService;
 import com.bruce.phoenix.oss.util.JWTUtil;
-import com.unicom.middleware.unicom.common.dto.Result;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
